@@ -1,0 +1,10 @@
+.env
+data/*.csv
+data/*.gz
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+*.log
+.claude/
+CLAUDE.md

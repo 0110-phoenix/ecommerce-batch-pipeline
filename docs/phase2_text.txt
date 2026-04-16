@@ -1,0 +1,12 @@
+PHASE 2 — DEVELOPMENT TEXT (paste into PebblePad text box)
+==========================================================
+
+I started by setting up the docker-compose.yml with all the services from my architecture. The trickiest part was getting Spark to read from MinIO — it needs the hadoop-aws and aws-java-sdk JARs to use the S3A filesystem protocol, and figuring out the right combination of JAR versions that work together took a while.
+
+The batch job itself turned out to be the most interesting part. I built three processing stages in Spark: first, RFM-based customer segmentation where users get labeled as champion, loyal, at_risk, etc. based on their purchase recency and frequency. Second, product analytics that calculates conversion rates from views to purchases. Third, an ML feature table with per-user metrics that a model could directly consume.
+
+I used MinIO as the raw storage layer instead of reading CSVs directly because it mirrors how production pipelines stage data in S3 before processing. The data loader container handles the upload and exits, then the Spark job picks it up automatically.
+
+Airflow has a DAG set up with a quarterly schedule showing the task dependencies. PostgreSQL holds the final output tables, and FastAPI serves everything through REST endpoints. The whole system starts with one docker compose up command.
+
+==========================================================

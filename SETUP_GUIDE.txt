@@ -1,0 +1,215 @@
+SETUP GUIDE — E-Commerce Batch Pipeline
+=======================================
+
+This is a step-by-step guide to get the project running on your Windows PC.
+Follow each step in order.
+
+=======================================
+STEP 1: PREPARE YOUR SYSTEM
+=======================================
+
+1. Install Docker Desktop from https://www.docker.com/products/docker-desktop/
+   - During installation, enable WSL2 backend when prompted
+
+2. After installation:
+   - Open Docker Desktop
+   - Go to Settings (gear icon) > Resources
+   - Set Memory to 8 GB minimum (10 GB recommended)
+   - Set CPUs to 4 minimum
+   - Click "Apply & Restart"
+   - Wait until Docker Desktop shows "Engine running" at the bottom
+
+3. Install VS Code from https://code.visualstudio.com/
+
+4. Install Git from https://git-scm.com/download/win
+   (Use default settings during installation)
+
+=======================================
+STEP 2: EXTRACT THE PROJECT
+=======================================
+
+1. Extract the zip file to a simple path like:
+   C:\Projects\ecommerce-batch-pipeline
+
+   Avoid spaces and special characters in the folder path.
+
+2. Open VS Code
+3. File > Open Folder > select ecommerce-batch-pipeline
+
+=======================================
+STEP 3: DOWNLOAD THE DATASET
+=======================================
+
+1. Create a free Kaggle account at https://www.kaggle.com/
+
+2. Go to:
+   https://www.kaggle.com/datasets/mkechinov/ecommerce-behavior-data-from-multi-category-store
+
+3. Click "Download" — this gets you a zip file
+
+4. Extract the zip and pick ONE of the monthly CSV files
+   (e.g. 2019-Oct.csv) — the file is around 5GB uncompressed
+
+5. Place the CSV file in the "data/" folder of your project
+
+6. If your filename is different from "2019-Oct.csv", open the .env file
+   (after Step 4) and update DATASET_FILE to match
+
+=======================================
+STEP 4: CONFIGURE ENVIRONMENT
+=======================================
+
+1. Open the VS Code terminal (View > Terminal, or Ctrl+`)
+
+2. Make sure you're in the project folder. The terminal should show:
+   PS C:\Projects\ecommerce-batch-pipeline>
+
+3. Copy the environment template:
+
+   copy .env.example .env
+
+4. Open the .env file in VS Code
+
+5. Change these two passwords to something secure:
+   - POSTGRES_PASSWORD
+   - MINIO_ROOT_PASSWORD
+
+   Leave everything else at defaults.
+
+=======================================
+STEP 5: INITIALIZE GIT AND CREATE GITHUB REPO
+=======================================
+
+1. In the VS Code terminal, run:
+
+   git init
+   git add -A
+   git commit -m "Initial implementation of e-commerce batch pipeline"
+
+2. Go to https://github.com/new and create a new repository:
+   - Name: ecommerce-batch-pipeline
+   - Description: Batch processing pipeline for e-commerce customer segmentation. DLMDSEDE02 Portfolio.
+   - Keep it empty (no README, no gitignore, no license)
+   - Click "Create repository"
+
+3. Copy the commands GitHub shows you for "push an existing repository"
+
+4. In your terminal, run:
+
+   git remote add origin https://github.com/YOUR_USERNAME/ecommerce-batch-pipeline.git
+   git branch -M main
+   git push -u origin main
+
+   Replace YOUR_USERNAME with your actual GitHub username.
+
+=======================================
+STEP 6: START THE PIPELINE
+=======================================
+
+1. Make sure Docker Desktop is running (check system tray)
+
+2. In the VS Code terminal, run:
+
+   docker compose up -d
+
+3. First run takes 5-10 minutes — Docker pulls images and builds containers.
+
+4. Watch the progress by running:
+
+   docker compose ps
+
+   All services should show "Up" or "Up (healthy)" eventually.
+
+5. Check the batch job ran successfully:
+
+   docker logs spark-batch
+
+   You should see messages like "built segments for X customers",
+   "built analytics for X products", "batch ETL job completed successfully"
+
+   The batch job takes 3-5 minutes to run on the full dataset.
+
+=======================================
+STEP 7: VERIFY EVERYTHING WORKS
+=======================================
+
+Test the API:
+
+   curl http://localhost:8000/stats
+
+You should get a JSON response with row counts for each table.
+
+Then try these:
+
+   curl http://localhost:8000/segments?limit=5
+   curl "http://localhost:8000/analytics?category=electronics&limit=5"
+   curl http://localhost:8000/features?limit=5
+
+Open these in your browser:
+
+   http://localhost:8000/docs       (interactive API documentation)
+   http://localhost:9001            (MinIO — login with your .env credentials)
+   http://localhost:4040            (Spark UI)
+   http://localhost:8082            (Airflow — credentials in `docker logs airflow`)
+
+=======================================
+STEP 8: COMMIT AND PUSH FINAL VERSION
+=======================================
+
+Once everything works:
+
+   git add -A
+   git commit -m "Verified pipeline end-to-end"
+   git push
+
+=======================================
+STOPPING / RESTARTING
+=======================================
+
+To stop everything (keeps data):
+   docker compose down
+
+To stop and delete all data:
+   docker compose down -v
+
+To restart after a previous run:
+   docker compose up -d
+
+=======================================
+COMMON ISSUES AND FIXES
+=======================================
+
+1. "no space left on device"
+   > Docker Desktop > Settings > Resources > Increase disk size
+   > Or run: docker system prune -a
+
+2. Containers keep restarting
+   > docker compose down -v
+   > docker compose up -d
+
+3. Spark batch job fails with "connection refused"
+   > Wait 30 seconds — MinIO might not be ready yet
+   > The batch job has a dependency on loader completing, so this
+     should auto-resolve
+
+4. "dataset not found at /data/..."
+   > Make sure the CSV is in the data/ folder
+   > Check that DATASET_FILE in .env matches your filename
+
+5. Port already in use
+   > Something else is using port 8000, 9000, 5432, etc.
+   > Change the port mapping in .env (e.g. API_PORT=8001)
+
+=======================================
+SUBMISSION CHECKLIST
+=======================================
+
+Before submitting Phase 2:
+
+[ ] Pipeline runs successfully end-to-end
+[ ] /stats endpoint returns non-zero row counts
+[ ] Git repo is pushed to GitHub
+[ ] docs/phase2_text.txt is the text you'll paste into PebblePad
+[ ] github_link.txt contains your repo URL
+
+You got this!
